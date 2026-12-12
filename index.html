@@ -733,8 +733,9 @@
           <p class="subtitle">100ml | Pure Botanical Scalp Mist</p>  
   
           <div class="price-box">  
-            <span class="price-offer" id="displayPrice">₹399</span>  
-            <span class="price-original" id="strikePrice" style="display: none;">₹399</span>  
+            <span class="price-offer" id="displayPrice">₹379.05</span>  
+            <span class="price-original" id="strikePrice" style="display: inline;">₹399</span>  
+            <span class="prepaid-tag">5% OFF</span>
             <span class="prepaid-tag">Prepaid Only</span>  
           </div>  
   
@@ -775,7 +776,7 @@
               
             <div class="btn-group">  
               <button type="button" class="btn-cart" onclick="addToCart()">Add to Cart</button>  
-              <button type="submit" class="btn-buy" id="submitBtn">PROCEED TO PAY — ₹399 (PREPAID)</button>  
+              <button type="submit" class="btn-buy" id="submitBtn">PROCEED TO PAY — ₹379.05 (PREPAID)</button>  
             </div>  
           </form>  
           <p style="font-size: 10px; color: #777; text-align: center; margin-top: 10px;">🔒 100% Secure & Encrypted Payments via Razorpay</p>  
@@ -934,7 +935,7 @@
         <div class="cart-summary" id="cartSummaryBox" style="display: none;">  
           <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 15px; margin-bottom: 14px; color: #142218;">  
             <span>Total Amount:</span>  
-            <span id="cartTotalPrice">₹399</span>  
+            <span id="cartTotalPrice">₹379.05</span>  
           </div>  
           <button onclick="proceedCartCheckout()" class="btn-apply" style="width: 100%; padding: 14px; font-size: 13px;">PROCEED TO CHECKOUT</button>  
         </div>  
@@ -1032,6 +1033,8 @@
       return result;
     }
 
+    const formatRupeesFromPaise = paise => '₹' + (paise / 100).toFixed(2);
+
     let currentUser = null;  
     let hasSavedAddress = false;  
     let currentQty = 1;  
@@ -1087,17 +1090,11 @@
       const strikeElement = document.getElementById('strikePrice');
       const submitBtn = document.getElementById('submitBtn');
       const activeQty = (cartCount > 0) ? cartCount : currentQty;
-      const unitPrice = isDiscountApplied ? 399 - appliedDiscountAmount : 399;
-      const totalPrice = activeQty * unitPrice;
-
-      priceElement.innerText = '₹' + totalPrice;
-      submitBtn.innerText = `PROCEED TO PAY — ₹${totalPrice} (PREPAID)`;
-      if (isDiscountApplied) {
-        strikeElement.innerText = '₹' + (activeQty * 399);
-        strikeElement.style.display = 'inline';
-      } else {
-        strikeElement.style.display = 'none';
-      }
+      const totalPaise = activeQty * (37905 - (isDiscountApplied ? appliedDiscountAmount * 100 : 0));
+      priceElement.innerText = formatRupeesFromPaise(totalPaise);
+      strikeElement.innerText = formatRupeesFromPaise(activeQty * 39900);
+      strikeElement.style.display = 'inline';
+      submitBtn.innerText = `PROCEED TO PAY — ${formatRupeesFromPaise(totalPaise)} (PREPAID)`;
     }
 
     function clearAppliedCoupon() {
@@ -1132,7 +1129,7 @@
         });
         appliedCouponCode = coupon.code;
         appliedDiscountAmount = Number(coupon.discountAmount);
-        if (!Number.isInteger(appliedDiscountAmount) || appliedDiscountAmount <= 0 || appliedDiscountAmount >= 399) {
+        if (!Number.isInteger(appliedDiscountAmount) || appliedDiscountAmount <= 0 || appliedDiscountAmount * 100 >= 37905) {
           throw new Error('Coupon is unavailable.');
         }
         isDiscountApplied = true;
@@ -1178,8 +1175,8 @@
     function renderCart() {  
       const container = document.getElementById('cartItemsContainer');  
       const summaryBox = document.getElementById('cartSummaryBox');  
-      const unitPrice = isDiscountApplied ? 399 - appliedDiscountAmount : 399;
-      const finalPrice = cartCount * unitPrice;  
+      const totalPaise = cartCount * (37905 - (isDiscountApplied ? appliedDiscountAmount * 100 : 0));
+      const finalPrice = formatRupeesFromPaise(totalPaise);  
         
       if(cartCount === 0) {  
         container.innerHTML = `<p style="font-size:13px; color:var(--text-muted); text-align:center; padding: 20px;">Your cart is currently empty.</p>`;  
@@ -1189,14 +1186,14 @@
           <div class="cart-item-row">  
             <div>  
               <div style="font-weight: 700; font-size: 13px; color: #142218;">Rosemary & Rice Water Hair Growth Spray (100ml)</div>  
-              <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Qty: <strong>${cartCount}</strong> ${isDiscountApplied ? `| ₹${appliedDiscountAmount} OFF Applied` : ''}</div>  
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Qty: <strong>${cartCount}</strong> ${isDiscountApplied ? `| ₹${appliedDiscountAmount} coupon discount per item` : '| 5% OFF applied'}</div>  
               <button class="btn-remove" onclick="removeFromCart()">Remove from Cart</button>  
             </div>  
-            <div style="font-weight: 700; font-size: 14px; color: #142218;">₹${finalPrice}</div>  
+            <div style="font-weight: 700; font-size: 14px; color: #142218;">${finalPrice}</div>  
           </div>  
         `;  
         summaryBox.style.display = 'block';  
-        document.getElementById('cartTotalPrice').innerText = '₹' + finalPrice;  
+        document.getElementById('cartTotalPrice').innerText = finalPrice;  
       }  
     }  
   
