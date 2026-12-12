@@ -733,7 +733,7 @@
           <p class="subtitle">100ml | Pure Botanical Scalp Mist</p>  
   
           <div class="price-box">  
-            <span class="price-offer" id="displayPrice">₹379.05</span>  
+            <span class="price-offer" id="displayPrice">₹379</span>  
             <span class="price-original" id="strikePrice" style="display: inline;">₹399</span>  
             <span class="prepaid-tag">5% OFF</span>
             <span class="prepaid-tag">Prepaid Only</span>  
@@ -776,7 +776,7 @@
               
             <div class="btn-group">  
               <button type="button" class="btn-cart" onclick="addToCart()">Add to Cart</button>  
-              <button type="submit" class="btn-buy" id="submitBtn">PROCEED TO PAY — ₹379.05 (PREPAID)</button>  
+              <button type="submit" class="btn-buy" id="submitBtn">PROCEED TO PAY — ₹379 (PREPAID)</button>  
             </div>  
           </form>  
           <p style="font-size: 10px; color: #777; text-align: center; margin-top: 10px;">🔒 100% Secure & Encrypted Payments via Razorpay</p>  
@@ -935,7 +935,7 @@
         <div class="cart-summary" id="cartSummaryBox" style="display: none;">  
           <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 15px; margin-bottom: 14px; color: #142218;">  
             <span>Total Amount:</span>  
-            <span id="cartTotalPrice">₹379.05</span>  
+            <span id="cartTotalPrice">₹379</span>  
           </div>  
           <button onclick="proceedCartCheckout()" class="btn-apply" style="width: 100%; padding: 14px; font-size: 13px;">PROCEED TO CHECKOUT</button>  
         </div>  
@@ -1033,7 +1033,10 @@
       return result;
     }
 
-    const formatRupeesFromPaise = paise => '₹' + (paise / 100).toFixed(2);
+    const formatRupeesFromPaise = paise => {
+      const rupees = paise / 100;
+      return Number.isInteger(rupees) ? `₹${rupees}` : `₹${rupees.toFixed(2)}`;
+    };
 
     let currentUser = null;  
     let hasSavedAddress = false;  
@@ -1090,7 +1093,7 @@
       const strikeElement = document.getElementById('strikePrice');
       const submitBtn = document.getElementById('submitBtn');
       const activeQty = (cartCount > 0) ? cartCount : currentQty;
-      const totalPaise = activeQty * (37905 - (isDiscountApplied ? appliedDiscountAmount * 100 : 0));
+      const totalPaise = activeQty * (37900 - (isDiscountApplied ? appliedDiscountAmount * 100 : 0));
       priceElement.innerText = formatRupeesFromPaise(totalPaise);
       strikeElement.innerText = formatRupeesFromPaise(activeQty * 39900);
       strikeElement.style.display = 'inline';
@@ -1129,7 +1132,7 @@
         });
         appliedCouponCode = coupon.code;
         appliedDiscountAmount = Number(coupon.discountAmount);
-        if (!Number.isInteger(appliedDiscountAmount) || appliedDiscountAmount <= 0 || appliedDiscountAmount * 100 >= 37905) {
+        if (!Number.isInteger(appliedDiscountAmount) || appliedDiscountAmount <= 0 || appliedDiscountAmount * 100 >= 37900) {
           throw new Error('Coupon is unavailable.');
         }
         isDiscountApplied = true;
@@ -1175,7 +1178,7 @@
     function renderCart() {  
       const container = document.getElementById('cartItemsContainer');  
       const summaryBox = document.getElementById('cartSummaryBox');  
-      const totalPaise = cartCount * (37905 - (isDiscountApplied ? appliedDiscountAmount * 100 : 0));
+      const totalPaise = cartCount * (37900 - (isDiscountApplied ? appliedDiscountAmount * 100 : 0));
       const finalPrice = formatRupeesFromPaise(totalPaise);  
         
       if(cartCount === 0) {  
