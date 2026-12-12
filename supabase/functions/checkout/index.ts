@@ -346,11 +346,17 @@ Deno.serve(async (request: Request) => {
       }
       const language = trimText(input.language, 40, "language");
       const matchingOrders = await serviceRequest(
-        `orders?order_code=eq.${encodeURIComponent(orderCode)}&select=order_code&limit=1`,
+        `orders?order_code=eq.${encodeURIComponent(orderCode)}&select=order_code,customer_name,status&limit=1`,
         "GET",
       );
-      if (!Array.isArray(matchingOrders) || matchingOrders.length === 0) {
-        fail("Order ID could not be verified", 404);
+      const matchingOrder = Array.isArray(matchingOrders) ? matchingOrders[0] : null;
+      if (
+        !matchingOrder ||
+        matchingOrder.status !== "Delivered" ||
+        typeof matchingOrder.customer_name !== "string" ||
+        matchingOrder.customer_name.trim().toLowerCase() !== customerName.trim().toLowerCase()
+      ) {
+        fail("Reviews are available only for delivered orders with matching customer details", 403);
       }
       const priorReviews = await serviceRequest(
         `reviews?order_id=eq.${encodeURIComponent(orderCode)}&select=order_id&limit=1`,
