@@ -40,7 +40,7 @@ begin
     select schemaname, tablename, policyname
     from pg_policies
     where schemaname = 'public'
-      and tablename = 'orders'
+      and tablename in ('orders', 'reviews')
       and cmd in ('SELECT', 'ALL')
   loop
     execute format('drop policy %I on %I.%I', policy_row.policyname, policy_row.schemaname, policy_row.tablename);
@@ -52,6 +52,12 @@ create policy orders_select_own
   for select
   to authenticated
   using (user_id = (select auth.uid()));
+
+create policy reviews_select_approved
+  on public.reviews
+  for select
+  to anon, authenticated
+  using (is_verified = true);
 
 -- Enforce idempotent payment/order writes.
 create unique index if not exists orders_payment_id_unique
