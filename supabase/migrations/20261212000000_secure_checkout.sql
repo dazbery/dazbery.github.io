@@ -1,5 +1,23 @@
--- Review existing policies before running. The checkout Edge Function performs verified writes
--- with the service role key; never expose that key in the browser.
+-- Review the existing database/admin setup before running this migration.
+-- The checkout Edge Function uses the service role key for inserts; never expose it in the browser.
+
+create table if not exists public.checkout_sessions (
+  razorpay_order_id text primary key,
+  order_code text not null unique,
+  user_id uuid null references auth.users(id) on delete set null,
+  customer_name text not null,
+  phone text not null,
+  address text not null,
+  quantity integer not null check (quantity between 1 and 20),
+  coupon text not null default '',
+  amount integer not null check (amount > 0),
+  status text not null default 'pending',
+  payment_id text unique,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.checkout_sessions enable row level security;
 alter table public.orders enable row level security;
 alter table public.reviews enable row level security;
 
@@ -35,7 +53,10 @@ create policy orders_select_own
   to authenticated
   using (user_id = (select auth.uid()));
 
--- This index makes payment verification idempotent.
+-- Enforce idempotent payment/order writes.
 create unique index if not exists orders_payment_id_unique
   on public.orders (payment_id)
   where payment_id is not null;
+create unique index if not exists orders_order_code_unique
+  on public.orders (order_code)
+  where order_code is not null;
