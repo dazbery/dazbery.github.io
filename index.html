@@ -733,8 +733,8 @@
           <p class="subtitle">100ml | Pure Botanical Scalp Mist</p>  
   
           <div class="price-box">  
-            <span class="price-offer" id="displayPrice">₹599</span>  
-            <span class="price-original" id="strikePrice" style="display: none;">₹599</span>  
+            <span class="price-offer" id="displayPrice">₹399</span>  
+            <span class="price-original" id="strikePrice" style="display: none;">₹399</span>  
             <span class="prepaid-tag">Prepaid Only</span>  
           </div>  
   
@@ -775,7 +775,7 @@
               
             <div class="btn-group">  
               <button type="button" class="btn-cart" onclick="addToCart()">Add to Cart</button>  
-              <button type="submit" class="btn-buy" id="submitBtn">PROCEED TO PAY — ₹599 (PREPAID)</button>  
+              <button type="submit" class="btn-buy" id="submitBtn">PROCEED TO PAY — ₹399 (PREPAID)</button>  
             </div>  
           </form>  
           <p style="font-size: 10px; color: #777; text-align: center; margin-top: 10px;">🔒 100% Secure & Encrypted Payments via Razorpay</p>  
@@ -934,7 +934,7 @@
         <div class="cart-summary" id="cartSummaryBox" style="display: none;">  
           <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 15px; margin-bottom: 14px; color: #142218;">  
             <span>Total Amount:</span>  
-            <span id="cartTotalPrice">₹599</span>  
+            <span id="cartTotalPrice">₹399</span>  
           </div>  
           <button onclick="proceedCartCheckout()" class="btn-apply" style="width: 100%; padding: 14px; font-size: 13px;">PROCEED TO CHECKOUT</button>  
         </div>  
@@ -1088,14 +1088,14 @@
       const activeQty = (cartCount > 0) ? cartCount : currentQty;  
   
       if (isDiscountApplied) {  
-        const offerPrice = activeQty * 299;  
-        const originalPrice = activeQty * 599;  
+        const offerPrice = activeQty * 349;  
+        const originalPrice = activeQty * 399;  
         priceElement.innerText = '₹' + offerPrice;  
         strikeElement.innerText = '₹' + originalPrice;  
         strikeElement.style.display = 'inline';  
         submitBtn.innerText = `PROCEED TO PAY — ₹${offerPrice} (PREPAID)`;  
       } else {  
-        const originalPrice = activeQty * 599;  
+        const originalPrice = activeQty * 399;  
         priceElement.innerText = '₹' + originalPrice;  
         strikeElement.style.display = 'none';  
         submitBtn.innerText = `PROCEED TO PAY — ₹${originalPrice} (PREPAID)`;  
@@ -1109,10 +1109,10 @@
       if (code === 'DAZBERY50') {  
         isDiscountApplied = true;  
         updatePriceDisplay();  
-        msg.innerText = '✓ Code DAZBERY50 applied (50% OFF).';  
+        msg.innerText = '✓ Code DAZBERY50 applied (₹50 OFF).';  
         msg.style.color = '#2d5a27';  
         msg.style.display = 'block';  
-        showToast('✓ 50% discount applied successfully!');  
+        showToast('✓ ₹50 discount applied successfully!');  
       } else {  
         isDiscountApplied = false;  
         updatePriceDisplay();  
@@ -1152,7 +1152,7 @@
     function renderCart() {  
       const container = document.getElementById('cartItemsContainer');  
       const summaryBox = document.getElementById('cartSummaryBox');  
-      const finalPrice = isDiscountApplied ? (cartCount * 299) : (cartCount * 599);  
+      const finalPrice = isDiscountApplied ? (cartCount * 349) : (cartCount * 399);  
         
       if(cartCount === 0) {  
         container.innerHTML = `<p style="font-size:13px; color:var(--text-muted); text-align:center; padding: 20px;">Your cart is currently empty.</p>`;  
@@ -1162,7 +1162,7 @@
           <div class="cart-item-row">  
             <div>  
               <div style="font-weight: 700; font-size: 13px; color: #142218;">Rosemary & Rice Water Hair Growth Spray (100ml)</div>  
-              <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Qty: <strong>${cartCount}</strong> ${isDiscountApplied ? '| 50% OFF Applied' : ''}</div>  
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Qty: <strong>${cartCount}</strong> ${isDiscountApplied ? '| ₹50 OFF Applied' : ''}</div>  
               <button class="btn-remove" onclick="removeFromCart()">Remove from Cart</button>  
             </div>  
             <div style="font-weight: 700; font-size: 14px; color: #142218;">₹${finalPrice}</div>  
