@@ -52,7 +52,7 @@ const normalizeCoupon = (value: unknown) => {
   return coupon;
 };
 
-const BASE_PRICE_PAISE = 37905; // ₹399 less an exact 5% discount
+const BASE_PRICE_PAISE = 37900; // ₹379 sale price, rounded to whole rupees
 const amountFor = (quantity: number, discountPerItem: number) =>
   quantity * (BASE_PRICE_PAISE - discountPerItem * 100);
 
