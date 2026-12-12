@@ -48,12 +48,12 @@ const normalizeCoupon = (value: unknown) => {
   if (value == null || value === "") return "";
   if (typeof value !== "string") fail("Invalid coupon");
   const coupon = value.trim().toUpperCase();
-  if (coupon !== "DAZBERY50") fail("Invalid coupon code");
+  if (!/^[A-Z0-9_-]{3,40}$/.test(coupon)) fail("Invalid coupon code");
   return coupon;
 };
 
-const amountFor = (quantity: number, coupon: string) =>
-  quantity * (coupon ? 349 : 399) * 100;
+const amountFor = (quantity: number, discountPerItem: number) =>
+  quantity * (399 - discountPerItem) * 100;
 
 const validateShipping = (body: Record<string, unknown>) => {
   const customer_name = trimText(body.customer_name, 100, "name");
@@ -138,6 +138,26 @@ const serviceRequest = async (path: string, method: string, body?: unknown) => {
   return result;
 };
 
+const loadCoupon = async (rawCode: unknown) => {
+  const code = normalizeCoupon(rawCode);
+  if (!code) return null;
+  const rows = await serviceRequest(
+    `creator_coupons?code=eq.${encodeURIComponent(code)}&active=eq.true&select=code,creator_name,discount_amount&limit=1`,
+    "GET",
+  );
+  const record = Array.isArray(rows) ? rows[0] : null;
+  if (!record) fail("Invalid coupon code");
+  const discountAmount = Number(record.discount_amount);
+  if (!Number.isInteger(discountAmount) || discountAmount <= 0 || discountAmount >= 399) {
+    fail("Coupon configuration is invalid", 500);
+  }
+  return {
+    code: record.code as string,
+    creatorName: record.creator_name as string,
+    discountAmount,
+  };
+};
+
 const getUserId = async (request: Request) => {
   const authorization = request.headers.get("Authorization");
   if (!authorization) return null;
@@ -205,6 +225,7 @@ const finalizePayment = async (orderId: string, paymentId: string) => {
     payment_id: paymentId,
     status: "Confirmed",
     product_name: "Rosemary & Rice Water Hair Growth Spray",
+    coupon_code: session.coupon || null,
     tracking_id: "Pending",
   });
   await serviceRequest(
@@ -256,11 +277,22 @@ Deno.serve(async (request: Request) => {
     if (!body || typeof body !== "object" || Array.isArray(body)) fail("Invalid request");
     const input = body as Record<string, unknown>;
 
+    if (input.action === "validate-coupon") {
+      const coupon = await loadCoupon(input.coupon);
+      if (!coupon) fail("Invalid coupon code");
+      return json({
+        code: coupon.code,
+        creatorName: coupon.creatorName,
+        discountAmount: coupon.discountAmount,
+      }, 200, origin);
+    }
+
     if (input.action === "create-order") {
       const quantity = getQuantity(input.quantity);
-      const coupon = normalizeCoupon(input.coupon);
+      const coupon = await loadCoupon(input.coupon);
+      const couponCode = coupon?.code || "";
       const shipping = validateShipping(input);
-      const amount = amountFor(quantity, coupon);
+      const amount = amountFor(quantity, coupon?.discountAmount || 0);
       const userId = await getUserId(request);
       const receipt = `DZ-${crypto.randomUUID().replaceAll("-", "").slice(0, 16).toUpperCase()}`;
       const order = await razorpayRequest("/orders", "POST", {
@@ -280,7 +312,7 @@ Deno.serve(async (request: Request) => {
         phone: shipping.phone,
         address: shipping.address,
         quantity,
-        coupon,
+        coupon: couponCode,
         amount,
         status: "pending",
       });
