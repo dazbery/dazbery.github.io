@@ -748,7 +748,7 @@
           </div>  
   
           <div class="coupon-container">  
-            <input type="text" id="couponInput" placeholder="Enter Creator Code (e.g. DAZBERY50)">  
+            <input type="text" id="couponInput" placeholder="Enter Creator Code (e.g. ANU100)" oninput="clearAppliedCoupon()">  
             <button type="button" class="btn-apply" onclick="applyCoupon()">APPLY</button>  
           </div>  
           <div class="coupon-msg" id="couponMsg"></div>  
@@ -1036,7 +1036,9 @@
     let hasSavedAddress = false;  
     let currentQty = 1;  
     let cartCount = 0;  
-    let isDiscountApplied = false;  
+    let isDiscountApplied = false;
+    let appliedCouponCode = '';
+    let appliedDiscountAmount = 0;  
   
     function toggleSupportDetails(button, panelId) {  
       const panel = document.getElementById(panelId);  
@@ -1080,49 +1082,73 @@
       updatePriceDisplay();  
     }  
   
-    function updatePriceDisplay() {  
-      const priceElement = document.getElementById('displayPrice');  
-      const strikeElement = document.getElementById('strikePrice');  
-      const submitBtn = document.getElementById('submitBtn');  
-  
-      const activeQty = (cartCount > 0) ? cartCount : currentQty;  
-  
-      if (isDiscountApplied) {  
-        const offerPrice = activeQty * 349;  
-        const originalPrice = activeQty * 399;  
-        priceElement.innerText = '₹' + offerPrice;  
-        strikeElement.innerText = '₹' + originalPrice;  
-        strikeElement.style.display = 'inline';  
-        submitBtn.innerText = `PROCEED TO PAY — ₹${offerPrice} (PREPAID)`;  
-      } else {  
-        const originalPrice = activeQty * 399;  
-        priceElement.innerText = '₹' + originalPrice;  
-        strikeElement.style.display = 'none';  
-        submitBtn.innerText = `PROCEED TO PAY — ₹${originalPrice} (PREPAID)`;  
-      }  
-    }  
-  
-    function applyCoupon() {  
-      const code = document.getElementById('couponInput').value.trim().toUpperCase();  
-      const msg = document.getElementById('couponMsg');  
-  
-      if (code === 'DAZBERY50') {  
-        isDiscountApplied = true;  
-        updatePriceDisplay();  
-        msg.innerText = '✓ Code DAZBERY50 applied (₹50 OFF).';  
-        msg.style.color = '#2d5a27';  
-        msg.style.display = 'block';  
-        showToast('✓ ₹50 discount applied successfully!');  
-      } else {  
-        isDiscountApplied = false;  
-        updatePriceDisplay();  
-        msg.innerText = 'Invalid code. Use DAZBERY50';  
-        msg.style.color = '#777777';  
-        msg.style.display = 'block';  
-        showToast('❌ Invalid coupon code');  
-      }  
-    }  
-  
+    function updatePriceDisplay() {
+      const priceElement = document.getElementById('displayPrice');
+      const strikeElement = document.getElementById('strikePrice');
+      const submitBtn = document.getElementById('submitBtn');
+      const activeQty = (cartCount > 0) ? cartCount : currentQty;
+      const unitPrice = isDiscountApplied ? 399 - appliedDiscountAmount : 399;
+      const totalPrice = activeQty * unitPrice;
+
+      priceElement.innerText = '₹' + totalPrice;
+      submitBtn.innerText = `PROCEED TO PAY — ₹${totalPrice} (PREPAID)`;
+      if (isDiscountApplied) {
+        strikeElement.innerText = '₹' + (activeQty * 399);
+        strikeElement.style.display = 'inline';
+      } else {
+        strikeElement.style.display = 'none';
+      }
+    }
+
+    function clearAppliedCoupon() {
+      if (!isDiscountApplied) return;
+      isDiscountApplied = false;
+      appliedCouponCode = '';
+      appliedDiscountAmount = 0;
+      updatePriceDisplay();
+      document.getElementById('couponMsg').style.display = 'none';
+    }
+
+    async function applyCoupon() {
+      const code = document.getElementById('couponInput').value.trim().toUpperCase();
+      const msg = document.getElementById('couponMsg');
+
+      isDiscountApplied = false;
+      appliedCouponCode = '';
+      appliedDiscountAmount = 0;
+      updatePriceDisplay();
+
+      if (!code) {
+        msg.innerText = 'Enter a coupon code.';
+        msg.style.color = '#777777';
+        msg.style.display = 'block';
+        return;
+      }
+
+      try {
+        const coupon = await callCheckoutFunction({
+          action: 'validate-coupon',
+          coupon: code
+        });
+        appliedCouponCode = coupon.code;
+        appliedDiscountAmount = Number(coupon.discountAmount);
+        if (!Number.isInteger(appliedDiscountAmount) || appliedDiscountAmount <= 0 || appliedDiscountAmount >= 399) {
+          throw new Error('Coupon is unavailable.');
+        }
+        isDiscountApplied = true;
+        updatePriceDisplay();
+        msg.innerText = `✓ Code ${coupon.code} applied (₹${appliedDiscountAmount} off per item).`;
+        msg.style.color = '#2d5a27';
+        msg.style.display = 'block';
+        showToast(`✓ ₹${appliedDiscountAmount} discount applied!`);
+      } catch (error) {
+        msg.innerText = error.message || 'Invalid coupon code.';
+        msg.style.color = '#777777';
+        msg.style.display = 'block';
+        showToast('❌ Invalid coupon code');
+      }
+    }
+
     function switchPage(page) {  
       document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));  
       if(page === 'shop') document.getElementById('shopPage').classList.add('active');  
@@ -1152,7 +1178,8 @@
     function renderCart() {  
       const container = document.getElementById('cartItemsContainer');  
       const summaryBox = document.getElementById('cartSummaryBox');  
-      const finalPrice = isDiscountApplied ? (cartCount * 349) : (cartCount * 399);  
+      const unitPrice = isDiscountApplied ? 399 - appliedDiscountAmount : 399;
+      const finalPrice = cartCount * unitPrice;  
         
       if(cartCount === 0) {  
         container.innerHTML = `<p style="font-size:13px; color:var(--text-muted); text-align:center; padding: 20px;">Your cart is currently empty.</p>`;  
@@ -1162,7 +1189,7 @@
           <div class="cart-item-row">  
             <div>  
               <div style="font-weight: 700; font-size: 13px; color: #142218;">Rosemary & Rice Water Hair Growth Spray (100ml)</div>  
-              <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Qty: <strong>${cartCount}</strong> ${isDiscountApplied ? '| ₹50 OFF Applied' : ''}</div>  
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Qty: <strong>${cartCount}</strong> ${isDiscountApplied ? `| ₹${appliedDiscountAmount} OFF Applied` : ''}</div>  
               <button class="btn-remove" onclick="removeFromCart()">Remove from Cart</button>  
             </div>  
             <div style="font-weight: 700; font-size: 14px; color: #142218;">₹${finalPrice}</div>  
@@ -1602,9 +1629,7 @@
         state: document.getElementById('checkoutState').value.trim()
       };
       const quantity = (cartCount > 0) ? cartCount : currentQty;
-      const coupon = isDiscountApplied
-        ? document.getElementById('couponInput').value.trim().toUpperCase()
-        : '';
+      const coupon = isDiscountApplied ? appliedCouponCode : '';
 
       try {
         const order = await callCheckoutFunction({
