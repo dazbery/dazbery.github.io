@@ -2,7 +2,7 @@
 create table if not exists public.creator_coupons (
   code text primary key check (code = upper(code) and code ~ '^[A-Z0-9_-]{3,40}$'),
   creator_name text not null check (char_length(trim(creator_name)) between 1 and 100),
-  discount_amount integer not null default 100 check (discount_amount between 1 and 398),
+  discount_amount integer not null default 100 check (discount_amount between 1 and 378),
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
