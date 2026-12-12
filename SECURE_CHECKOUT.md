@@ -18,6 +18,6 @@ This change keeps the GitHub Pages storefront static and moves payment creation,
 
 ## Rollout
 
-Deploy the Edge Function and apply the SQL migration before merging this website change; otherwise checkout and review submission will fail. Use Razorpay test credentials first. Verify successful guest and logged-in payments, a dismissed checkout, invalid signatures, duplicate verification, webhook recovery, and access to another user's order before switching to live credentials.
+Before merging, set the Edge Function secrets and test it with Razorpay test credentials. Then enable Supabase's production deployment option and merge the PR so the migration and function deploy together; otherwise checkout and review submission will fail. Verify successful guest and logged-in payments, a dismissed checkout, invalid signatures, duplicate verification, webhook recovery, and access to another user's order before switching to live credentials.
 
 The webhook and client confirmation both create the same order through a unique payment ID, so either path can recover after the other. Keep an eye on Edge Function logs and Razorpay webhook delivery status during rollout.
