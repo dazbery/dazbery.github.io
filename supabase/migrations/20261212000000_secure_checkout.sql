@@ -30,7 +30,7 @@ begin
     from pg_policies
     where schemaname = 'public'
       and tablename in ('orders', 'reviews')
-      and cmd = 'INSERT'
+      and cmd in ('INSERT', 'ALL')
   loop
     execute format('drop policy %I on %I.%I', policy_row.policyname, policy_row.schemaname, policy_row.tablename);
   end loop;
@@ -41,7 +41,7 @@ begin
     from pg_policies
     where schemaname = 'public'
       and tablename = 'orders'
-      and cmd = 'SELECT'
+      and cmd in ('SELECT', 'ALL')
   loop
     execute format('drop policy %I on %I.%I', policy_row.policyname, policy_row.schemaname, policy_row.tablename);
   end loop;
