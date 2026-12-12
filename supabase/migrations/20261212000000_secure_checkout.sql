@@ -47,6 +47,9 @@ begin
   end loop;
 end $$;
 
+drop policy if exists orders_select_own on public.orders;
+drop policy if exists reviews_select_approved on public.reviews;
+
 create policy orders_select_own
   on public.orders
   for select
