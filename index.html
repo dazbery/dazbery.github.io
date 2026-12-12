@@ -1014,6 +1014,24 @@
       supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);  
     }  
   
+    async function callCheckoutFunction(payload) {
+      const headers = {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_KEY
+      };
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
+
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/checkout`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Checkout request failed.');
+      return result;
+    }
+
     let currentUser = null;  
     let hasSavedAddress = false;  
     let currentQty = 1;  
@@ -1264,47 +1282,26 @@
       }).join('');  
     }  
   
-    async function submitUserReview(e) {  
-      e.preventDefault();  
-      const name = document.getElementById('rName').value.trim();  
-      const orderId = document.getElementById('rOrder').value.trim();  
-      const rating = parseInt(document.getElementById('rRating').value);  
-      const text = document.getElementById('rText').value.trim();  
-      const language = document.getElementById('rLanguage').value;  
-  
-      if(!supabaseClient) return;  
-  
-      const { data: orderData, error: orderErr } = await supabaseClient  
-        .from('orders')  
-        .select('id')  
-        .eq('order_code', orderId)  
-        .single();  
-  
-      if (orderErr || !orderData) {  
-        showToast('❌ Invalid Order ID! Only verified buyers can review.');  
-        return;  
-      }  
-  
-      const { error } = await supabaseClient.from('reviews').insert([  
-        {  
-          order_id: orderId,  
-          customer_name: name,  
-          rating: rating,  
-          review_text: text,  
-          language: language,  
-          is_verified: false,  
-          created_at: new Date()  
-        }  
-      ]);  
-  
-      if (error) {  
-        showToast('❌ Failed to post review: ' + error.message);  
-      } else {  
-        showToast('Thank you! Your review was submitted for verification.');  
-        e.target.reset();  
-      }  
-    }  
-  
+    async function submitUserReview(e) {
+      e.preventDefault();
+      const payload = {
+        action: 'submit-review',
+        customer_name: document.getElementById('rName').value.trim(),
+        order_code: document.getElementById('rOrder').value.trim(),
+        rating: parseInt(document.getElementById('rRating').value, 10),
+        review_text: document.getElementById('rText').value.trim(),
+        language: document.getElementById('rLanguage').value
+      };
+
+      try {
+        await callCheckoutFunction(payload);
+        showToast('Thank you! Your review was submitted for verification.');
+        e.target.reset();
+      } catch (error) {
+        showToast('❌ ' + error.message);
+      }
+    }
+
     async function loginWithGoogle() {  
       if (!supabaseClient) {  
         alert('Supabase connecting...');  
@@ -1460,6 +1457,12 @@
       }  
     }  
   
+    function escapeHTML(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[character]));
+    }
+
     async function fetchUserOrders(userId) {  
       const historyList = document.getElementById('orderHistoryList');  
       if (!historyList || !supabaseClient) return;  
@@ -1517,27 +1520,27 @@
           <div class="order-card" style="${isCancelled ? 'background: #fffcfc;' : ''}">  
             <div class="order-header">  
               <div>  
-                <strong style="font-size: 13px; color: #142218;">Order #${displayOrderId}</strong>  
+                <strong style="font-size: 13px; color: #142218;">Order #${escapeHTML(displayOrderId)}</strong>  
                 <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">  
                   ${new Date(order.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}  
                 </div>  
               </div>  
-              <span class="status-badge" style="background: ${badgeBg}; color: ${badgeColor};">${displayStatus}</span>  
+              <span class="status-badge" style="background: ${badgeBg}; color: ${badgeColor};">${escapeHTML(displayStatus)}</span>  
             </div>  
   
             <div style="margin: 14px 0;">  
-              <p style="margin: 2px 0; font-weight: 700; font-size: 14px; color: #142218;">${order.product_name || 'Rosemary & Rice Water Hair Growth Spray'}</p>  
+              <p style="margin: 2px 0; font-weight: 700; font-size: 14px; color: #142218;">${escapeHTML(order.product_name || 'Rosemary & Rice Water Hair Growth Spray')}</p>  
               <p style="margin: 4px 0; font-size: 12px; color: #4a5568;">  
-                Quantity: <strong>${order.quantity}</strong> | Total: <strong>₹${order.total_price}</strong>  
+                Quantity: <strong>${escapeHTML(order.quantity)}</strong> | Total: <strong>₹${escapeHTML(order.total_price)}</strong>  
               </p>  
               <p style="margin: 4px 0; font-size: 11px; color: #6b7280;">  
-                <strong>Address:</strong> ${order.address}  
+                <strong>Address:</strong> ${escapeHTML(order.address)}  
               </p>  
                 
               ${order.tracking_id && order.tracking_id !== 'Pending' ? `  
                 <div style="background: #f7f5f0; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 12px; border: 1px dashed #cbd5e1;">  
-                  🚚 <strong>Courier:</strong> ${order.courier_name || 'Delivery Partner'} <br>  
-                  📌 <strong>Tracking ID:</strong> <span style="color: #2563eb; font-weight: 700;">${order.tracking_id}</span>  
+                  🚚 <strong>Courier:</strong> ${escapeHTML(order.courier_name || 'Delivery Partner')} <br>  
+                  📌 <strong>Tracking ID:</strong> <span style="color: #2563eb; font-weight: 700;">${escapeHTML(order.tracking_id)}</span>  
                 </div>  
               ` : ''}  
             </div>  
@@ -1545,7 +1548,7 @@
             ${timelineHTML}  
   
             <div style="text-align: right; margin-top: 10px;">  
-              <a href="mailto:supportdazbery@gmail.com?subject=Help with Order %23${displayOrderId}" class="support-link-btn">Need Help with Order?</a>  
+              <a href="mailto:supportdazbery@gmail.com?subject=Help with Order %23${escapeHTML(displayOrderId)}" class="support-link-btn">Need Help with Order?</a>  
             </div>  
           </div>  
         `;  
@@ -1579,90 +1582,92 @@
       switchPage('login');  
     }  
   
-    function handleOrder(e) {  
-      e.preventDefault();  
-      triggerRazorpayCheckout();  
-    }  
-  
-    function triggerRazorpayCheckout() {  
-      const name = document.getElementById('checkoutName').value;  
-      const phone = document.getElementById('checkoutPhone').value;  
-      const address = document.getElementById('checkoutAddress').value;  
-      const pin = document.getElementById('checkoutPin').value;  
-      const city = document.getElementById('checkoutCity').value;  
-      const state = document.getElementById('checkoutState').value;  
-        
-      const orderQty = (cartCount > 0) ? cartCount : currentQty;  
-      const finalPrice = isDiscountApplied ? (orderQty * 299) : (orderQty * 599);  
-  
-      const fullAddress = address ? `${address}, ${city} - ${pin}, ${state}` : document.getElementById('savedCheckoutAddress').innerText;  
-  
-      const randomNum = Math.floor(1000 + Math.random() * 9000);  
-      const randomSuffix = Math.random().toString(36).substring(2, 4).toUpperCase();  
-      const customOrderId = `DZ-${randomNum}-${randomSuffix}`;  
-  
-      var options = {  
-        "key": "rzp_live_Ty5lX0G7dUQdbn",  
-        "amount": finalPrice * 100,  
-        "currency": "INR",  
-        "name": "DAZBERY",  
-        "description": "Rosemary & Rice Water Hair Growth Spray (100ml)",  
-        "prefill": {  
-          "name": name || document.getElementById('savedCheckoutName').innerText,  
-          "contact": phone || document.getElementById('savedCheckoutPhone').innerText.replace('📞 ', ''),  
-          "email": currentUser ? currentUser.email : ""  
-        },  
-        "theme": {  
-          "color": "#142218"  
-        },  
-        "handler": async function (response) {  
-          showToast('✓ Payment Successful! Saving order...');  
-  
-          if (supabaseClient) {  
-            const { data: { session } } = await supabaseClient.auth.getSession();  
-  
-            await supabaseClient.from('orders').insert([  
-              {  
-                order_code: customOrderId,  
-                user_id: session ? session.user.id : null,  
-                customer_name: name || document.getElementById('savedCheckoutName').innerText,  
-                phone: phone || document.getElementById('savedCheckoutPhone').innerText.replace('📞 ', ''),  
-                address: fullAddress,  
-                quantity: orderQty,  
-                total_price: finalPrice,  
-                payment_id: response.razorpay_payment_id,  
-                status: 'Confirmed',  
-                product_name: 'Rosemary & Rice Water Hair Growth Spray',  
-                tracking_id: 'Pending'  
-              }  
-            ]);  
-          }  
-  
-          cartCount = 0;  
-          document.getElementById('cartBadge').innerText = cartCount;  
-  
-          showToast('✓ Order Placed Successfully!');  
-          alert(`Payment Success!\nOrder ID: ${customOrderId}\nPayment ID: ${response.razorpay_payment_id}\nOrder confirmed for ₹${finalPrice}.`);  
-            
-          if (currentUser) {  
-            fetchUserOrders(currentUser.id);  
-            switchPage('login');  
-          }  
-        },  
-        "modal": {  
-          "ondismiss": function() {  
-            showToast('❌ Payment Cancelled');  
-          }  
-        }  
-      };  
-  
-      var rzp = new Razorpay(options);  
-      rzp.on('payment.failed', function (response){  
-        alert('Payment Failed: ' + response.error.description);  
-      });  
-      rzp.open();  
-    }  
-  
+    function handleOrder(e) {
+      e.preventDefault();
+      triggerRazorpayCheckout();
+    }
+
+    async function triggerRazorpayCheckout() {
+      if (!supabaseClient) {
+        showToast('Checkout is temporarily unavailable.');
+        return;
+      }
+
+      const shipping = {
+        customer_name: document.getElementById('checkoutName').value.trim(),
+        phone: document.getElementById('checkoutPhone').value.trim(),
+        address: document.getElementById('checkoutAddress').value.trim(),
+        pin: document.getElementById('checkoutPin').value.trim(),
+        city: document.getElementById('checkoutCity').value.trim(),
+        state: document.getElementById('checkoutState').value.trim()
+      };
+      const quantity = (cartCount > 0) ? cartCount : currentQty;
+      const coupon = isDiscountApplied
+        ? document.getElementById('couponInput').value.trim().toUpperCase()
+        : '';
+
+      try {
+        const order = await callCheckoutFunction({
+          action: 'create-order',
+          ...shipping,
+          quantity,
+          coupon
+        });
+
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        const options = {
+          key: order.keyId,
+          amount: order.amount,
+          currency: order.currency,
+          order_id: order.razorpayOrderId,
+          name: 'DAZBERY',
+          description: 'Rosemary & Rice Water Hair Growth Spray (100ml)',
+          prefill: {
+            name: shipping.customer_name,
+            contact: shipping.phone,
+            email: session?.user?.email || ''
+          },
+          theme: { color: '#142218' },
+          handler: async function (response) {
+            try {
+              const verified = await callCheckoutFunction({
+                action: 'verify-payment',
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature
+              });
+
+              cartCount = 0;
+              document.getElementById('cartBadge').innerText = cartCount;
+              showToast('✓ Order placed successfully!');
+              alert(`Payment verified.\nOrder ID: ${verified.orderCode}\nPayment ID: ${response.razorpay_payment_id}`);
+              if (currentUser) {
+                fetchUserOrders(currentUser.id);
+                switchPage('login');
+              }
+            } catch (error) {
+              showToast('Payment received; order confirmation needs support.');
+              alert(`Payment was received, but the order could not be confirmed automatically. Please contact support and share Payment ID: ${response.razorpay_payment_id}`);
+              console.error('Order verification failed:', error);
+            }
+          },
+          modal: {
+            ondismiss: function () {
+              showToast('Payment checkout closed.');
+            }
+          }
+        };
+
+        const razorpay = new Razorpay(options);
+        razorpay.on('payment.failed', function () {
+          showToast('Payment failed. Please try again.');
+        });
+        razorpay.open();
+      } catch (error) {
+        showToast('❌ ' + error.message);
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {  
       checkUserSession();  
     });  
