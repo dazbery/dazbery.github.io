@@ -52,8 +52,9 @@ const normalizeCoupon = (value: unknown) => {
   return coupon;
 };
 
+const BASE_PRICE_PAISE = 37905; // ₹399 less an exact 5% discount
 const amountFor = (quantity: number, discountPerItem: number) =>
-  quantity * (399 - discountPerItem) * 100;
+  quantity * (BASE_PRICE_PAISE - discountPerItem * 100);
 
 const validateShipping = (body: Record<string, unknown>) => {
   const customer_name = trimText(body.customer_name, 100, "name");
@@ -148,7 +149,7 @@ const loadCoupon = async (rawCode: unknown) => {
   const record = Array.isArray(rows) ? rows[0] : null;
   if (!record) fail("Invalid coupon code");
   const discountAmount = Number(record.discount_amount);
-  if (!Number.isInteger(discountAmount) || discountAmount <= 0 || discountAmount >= 399) {
+  if (!Number.isInteger(discountAmount) || discountAmount <= 0 || discountAmount * 100 >= BASE_PRICE_PAISE) {
     fail("Coupon configuration is invalid", 500);
   }
   return {
