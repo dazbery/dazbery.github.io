@@ -53,7 +53,7 @@ const normalizeCoupon = (value: unknown) => {
 };
 
 const amountFor = (quantity: number, coupon: string) =>
-  quantity * (coupon ? 299 : 599) * 100;
+  quantity * (coupon ? 349 : 399) * 100;
 
 const validateShipping = (body: Record<string, unknown>) => {
   const customer_name = trimText(body.customer_name, 100, "name");
